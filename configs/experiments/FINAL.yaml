@@ -1,0 +1,38 @@
+# Candidate final recipe. UPDATE each choice from the E2-E10 validation results before the
+# final run; selection is by validation accuracy only, never the public leaderboard.
+inherit: E4_steps_prompt.yaml
+name: FINAL
+description: Longer run of the best settings, best-by-validation checkpoint
+seed: 42
+lora:
+  r: 7
+  alpha: 14
+  target_modules: [q_proj, k_proj, v_proj, o_proj]   # 946,176 params
+grpo:
+  epochs: 3.0
+  max_steps: null
+  learning_rate: 5.0e-5
+  lr_scheduler_type: cosine
+  warmup_ratio: 0.03
+  num_generations: 8
+  per_device_train_batch_size: 8
+  gradient_accumulation_steps: 4      # 32 completions = 4 prompts per step -> 450 steps per pass
+  temperature: 1.0
+  beta: 0.01
+  max_completion_length: 128
+rewards:
+  - {name: correctness, weight: 1.0}
+  - {name: format, weight: 1.0, params: {value: 0.1}}
+  - {name: length_penalty, weight: 1.0, params: {start_frac: 0.75, penalty: 0.2}}
+checkpoint:
+  save_steps: 50
+  save_total_limit: 2
+validation:
+  enabled: true
+  every_steps: 50
+  subset: null
+  select: best
+inference:
+  max_new_tokens: 128
+  batch_size: 8
+  repetition_penalty: 1.0

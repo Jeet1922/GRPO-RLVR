@@ -1,0 +1,12 @@
+# Pinned by the course starter kit (unchanged):
+transformers==4.52.4
+trl==0.18.1
+peft==0.15.2
+accelerate==1.7.0
+datasets==3.6.0
+# Added by this repo (not in the starter). Used for YAML configs, plots and tests only;
+# none of them touch training or inference numerics.
+pyyaml>=6.0
+matplotlib>=3.7
+pytest>=7.4
+# torch is not pinned here (as in the starter): use the CUDA build provided by Colab / NYU HPC.

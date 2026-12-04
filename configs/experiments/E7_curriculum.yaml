@@ -1,0 +1,10 @@
+# Same 900 optimizer steps as E4, split into easy -> easy+medium -> all.
+inherit: E4_steps_prompt.yaml
+name: E7_curriculum
+description: E4 with a staged easy -> medium -> hard curriculum (same total steps)
+curriculum:
+  mode: staged
+  phases:
+    - {difficulties: [easy], steps: 150}
+    - {difficulties: [easy, medium], steps: 300}
+    - {difficulties: [easy, medium, hard], steps: 450}

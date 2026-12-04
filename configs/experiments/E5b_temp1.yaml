@@ -1,0 +1,5 @@
+inherit: E4_steps_prompt.yaml
+name: E5b_temp1
+description: E4 with sampling temperature 1.0
+grpo:
+  temperature: 1.0

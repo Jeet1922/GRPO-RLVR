@@ -1,0 +1,11 @@
+# Requires: python scripts/estimate_pass_rates.py --config configs/experiments/E6_filter.yaml
+inherit: E4_steps_prompt.yaml
+name: E6_filter
+description: E4 without training questions whose base pass rate is 0 or 1 (k=8)
+filtering:
+  enabled: true
+  pass_rates_path: results/pass_rates_train.json
+  mode: drop
+  k: 8
+  temperature: 0.9
+  max_new_tokens: 128

@@ -1,0 +1,5 @@
+inherit: E3r_reppen1.yaml
+name: E4_steps_prompt
+description: E3r with the "steps" prompt (one operation per line, split two-digit products)
+prompt:
+  template: steps

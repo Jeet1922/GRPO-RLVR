@@ -1,0 +1,7 @@
+inherit: E4_steps_prompt.yaml
+name: E9c_mlp_r2
+description: E4 with LoRA on the MLP (gate, up, down) at r=2 (829,440 params)
+lora:
+  r: 2
+  alpha: 4
+  target_modules: [gate_proj, up_proj, down_proj]

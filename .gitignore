@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Per-run outputs are large. Keep only the ledger and the final submission bundle.
+runs/*
+!runs/.gitkeep
+checkpoints/
+
+# Course data: copy the starter CSVs into data/ (see data/README.md).
+data/*.csv

@@ -1,0 +1,7 @@
+inherit: E4_steps_prompt.yaml
+name: E9a_qkv_r8
+description: E4 with LoRA on q,k,v at r=8 (737,280 params)
+lora:
+  r: 8
+  alpha: 16
+  target_modules: [q_proj, k_proj, v_proj]

@@ -1,0 +1,9 @@
+# E1 with one full pass over the training prompts: 2 prompts/step -> 900 steps for 1,800 prompts.
+inherit: ../baseline.yaml
+name: E2_full_pass
+description: Baseline trained for 1 epoch over all training prompts
+grpo:
+  max_steps: null
+  epochs: 1.0
+checkpoint:
+  save_steps: 100

@@ -1,0 +1,10 @@
+# [GRAY AREA] examples. Loading this file FAILS ON PURPOSE (allow_gray_area is false).
+# Do not set allow_gray_area: true until the course staff confirm these are allowed.
+inherit: E4_steps_prompt.yaml
+name: GRAY_step_check
+description: "[GRAY AREA] E8 rewards plus the step_check reward"
+allow_gray_area: false
+rewards:
+  - {name: correctness, weight: 1.0}
+  - {name: format, weight: 1.0, params: {value: 0.1}}
+  - {name: step_check, weight: 1.0, params: {value: 0.2}}

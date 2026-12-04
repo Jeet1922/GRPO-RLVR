@@ -1,0 +1,1 @@
+timestamp,run_name,run_dir,stage,config_hash,git_commit,seed,prompt,lora_r,lora_alpha,lora_targets,trainable_params,sft_used,grpo_steps,max_completion_length,max_new_tokens,num_generations,temperature,beta,rewards,val_acc,val_acc_easy,val_acc_medium,val_acc_hard,format_failure_rate,mean_new_tokens,train_time_min,peak_mem_gb,gpu

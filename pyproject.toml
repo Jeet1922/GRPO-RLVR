@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "p2-grpo-arithmetic"
+version = "1.0.0"
+description = "NYU DL F26 Project 2: LoRA + GRPO (RLVR) for integer arithmetic on Qwen2.5-0.5B-Instruct"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+package-dir = {"p2" = "src/p2", "starter" = "starter"}
+packages = ["p2", "starter"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

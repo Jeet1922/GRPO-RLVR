@@ -1,0 +1,17 @@
+# 5-step pipeline check: trains, checkpoints (step 2, 4), validates on 30 questions,
+# saves the adapter, logs rewards and evaluates. Resume with:
+#   scripts/run_experiment.sh --resume runs/<smoke_run>
+inherit: baseline.yaml
+name: smoke
+description: 5-step pipeline check
+grpo:
+  max_steps: 5
+checkpoint:
+  save_steps: 2
+validation:
+  enabled: true
+  every_steps: 5
+  subset: 30
+  select: best
+logging:
+  sample_every_steps: 1

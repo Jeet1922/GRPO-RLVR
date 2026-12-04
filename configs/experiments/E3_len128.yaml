@@ -1,0 +1,7 @@
+inherit: E2_full_pass.yaml
+name: E3_len128
+description: E2 with 128 completion tokens in training and inference
+grpo:
+  max_completion_length: 128
+inference:
+  max_new_tokens: 128

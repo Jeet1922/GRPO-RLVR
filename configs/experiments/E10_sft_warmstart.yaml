@@ -1,0 +1,8 @@
+inherit: E4_steps_prompt.yaml
+name: E10_sft_warmstart
+description: answer_only SFT on train.csv, then E4 GRPO (SFT-only result logged separately)
+sft:
+  enabled: true
+  target_style: answer_only
+  epochs: 1.0
+  learning_rate: 1.0e-4

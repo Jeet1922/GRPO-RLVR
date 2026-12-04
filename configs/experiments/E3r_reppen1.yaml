@@ -1,0 +1,7 @@
+# Qwen2.5's generation_config sets a repetition penalty that GRPO sampling (TRL default 1.0)
+# does not use. This evaluates with repetition_penalty=1.0, matching training. Still one greedy completion.
+inherit: E3_len128.yaml
+name: E3r_reppen1
+description: E3 with inference repetition_penalty=1.0 (matches GRPO sampling)
+inference:
+  repetition_penalty: 1.0

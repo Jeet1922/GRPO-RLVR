@@ -1,0 +1,5 @@
+inherit: ../base_model_eval.yaml
+name: E0_base_128
+description: Frozen base model with 128 new tokens (the rule maximum)
+inference:
+  max_new_tokens: 128

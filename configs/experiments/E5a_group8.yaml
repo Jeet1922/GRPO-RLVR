@@ -1,0 +1,7 @@
+# G=8 with prompts per step held at 2 (per_device_train_batch_size 4 x grad_accum 4 = 16 completions).
+inherit: E4_steps_prompt.yaml
+name: E5a_group8
+description: E4 with group size 8 (same prompts per step)
+grpo:
+  num_generations: 8
+  per_device_train_batch_size: 4

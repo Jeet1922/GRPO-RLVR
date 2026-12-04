@@ -1,0 +1,37 @@
+# E1: replica of the supplied starter baseline (values from the starter README / handout).
+# Settings the starter does not document use the TRL 0.18.1 / transformers 4.52.4 defaults
+# (lr_scheduler_type=linear, warmup 0, weight_decay 0, adamw_torch, max_grad_norm 1.0).
+name: E1_baseline
+description: Supplied GRPO baseline, 150 steps (~300 of 1,800 prompts)
+seed: 42
+prompt:
+  template: starter
+lora:
+  r: 8
+  alpha: 16
+  dropout: 0.0
+  target_modules: [q_proj, v_proj]   # 540,672 trainable parameters
+grpo:
+  enabled: true
+  max_steps: 150
+  epochs: null
+  learning_rate: 2.0e-5
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 4
+  num_generations: 4
+  temperature: 0.9
+  top_p: 1.0
+  beta: 0.02
+  loss_type: grpo
+  num_iterations: 1
+  max_prompt_length: 128
+  max_completion_length: 64
+  gradient_checkpointing: true
+rewards:
+  - {name: starter, weight: 1.0}
+checkpoint:
+  save_steps: 50
+inference:
+  max_new_tokens: 64
+  batch_size: 8
+  repetition_penalty: null   # model generation_config default, as the starter

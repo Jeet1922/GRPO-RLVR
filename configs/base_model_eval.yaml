@@ -1,0 +1,6 @@
+# E0: frozen base model, starter prompt, 64 new tokens (starter inference settings).
+inherit: baseline.yaml
+name: E0_base_64
+description: Frozen Qwen2.5-0.5B-Instruct, starter prompt, 64 new tokens
+grpo:
+  enabled: false

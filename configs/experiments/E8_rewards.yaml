@@ -1,0 +1,7 @@
+inherit: E4_steps_prompt.yaml
+name: E8_rewards
+description: E4 with correctness + format + length-penalty rewards instead of the starter reward
+rewards:
+  - {name: correctness, weight: 1.0}
+  - {name: format, weight: 1.0, params: {value: 0.1}}
+  - {name: length_penalty, weight: 1.0, params: {start_frac: 0.75, penalty: 0.2}}
