@@ -48,3 +48,32 @@ def test_run_dir_and_ledger(tmp_path):
     assert len(rows) == 2 and rows[0]["trainable_params"] == "540672" and rows[0]["grpo_steps"] == "150"
     assert row["train_time_min"] == 2.0
     assert "E1\\_baseline" in metrics_table(rows, "latex")
+
+
+def test_find_resumable(tmp_path):
+    import time
+
+    from p2.tracking import find_resumable, mark_done
+
+    cfg = load_config(ROOT / "configs/baseline.yaml")
+    other = load_config(ROOT / "configs/baseline.yaml", ["grpo.beta=0.05"])
+    assert find_resumable(cfg, tmp_path) is None
+    run = init_run(cfg, tmp_path)
+    assert find_resumable(cfg, tmp_path) == run           # unfinished, same name + hash
+    assert find_resumable(other, tmp_path) is None         # same name, different config
+    mark_done(run, "complete")
+    assert find_resumable(cfg, tmp_path) is None           # finished: start a new run
+    time.sleep(1.1)
+    run2 = init_run(cfg, tmp_path)
+    assert find_resumable(cfg, tmp_path) == run2
+
+
+def test_ledger_header_written_once(tmp_path):
+    cfg = load_config(ROOT / "configs/baseline.yaml")
+    run = init_run(cfg, tmp_path / "runs")
+    write_outputs(recs(), run / "eval" / "base", None, {"lora_params": 0})
+    ledger = tmp_path / "l.csv"
+    for _ in range(3):
+        append_ledger(run, "base", run / "eval" / "base", 0, ledger=ledger)
+    lines = ledger.read_text().splitlines()
+    assert len(lines) == 4 and lines[0].startswith("timestamp,")

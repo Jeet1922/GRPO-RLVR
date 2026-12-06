@@ -2,6 +2,8 @@
 
     python -m p2.pipeline --config configs/baseline.yaml [--set grpo.beta=0.04] [--runs-root runs]
     python -m p2.pipeline --resume runs/<run>          # continue after a disconnect
+    python -m p2.pipeline --config <cfg> --auto-resume # continue the latest unfinished run with the same
+                                                       # name and config hash, else start a new one (SLURM requeue)
 
 Stages: SFT (optional) -> eval SFT-only -> GRPO -> select adapter -> eval -> ledger -> plots.
 If GRPO and SFT are both disabled the frozen base model is evaluated (E0).
@@ -16,7 +18,7 @@ import sys
 from pathlib import Path
 
 from p2.config import load_config, load_resolved
-from p2.tracking import append_ledger, init_run, mark_done, stage_done
+from p2.tracking import append_ledger, find_resumable, init_run, mark_done, stage_done
 from p2.utils import REPO_ROOT, read_json, setup_logging
 
 
@@ -45,6 +47,8 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config")
     ap.add_argument("--resume", help="existing run directory to continue")
+    ap.add_argument("--auto-resume", action="store_true",
+                    help="resume the latest unfinished run with the same name and config hash, if any")
     ap.add_argument("--set", nargs="*", default=[], help="overrides, e.g. grpo.beta=0.04")
     ap.add_argument("--runs-root", default=os.environ.get("P2_RUNS_ROOT", str(REPO_ROOT / "runs")))
     args = ap.parse_args(argv)
@@ -57,7 +61,12 @@ def main(argv: list[str] | None = None) -> None:
         if not args.config:
             ap.error("--config or --resume is required")
         cfg = load_config(args.config, args.set)
-        run_dir = init_run(cfg, args.runs_root)
+        found = find_resumable(cfg, args.runs_root) if args.auto_resume else None
+        if found:
+            print(f"Auto-resuming unfinished run {found}", flush=True)
+            run_dir, args.resume = found, str(found)
+        else:
+            run_dir = init_run(cfg, args.runs_root)
     print(f"RUN_DIR={run_dir}", flush=True)
 
     if cfg.sft.enabled:
@@ -79,7 +88,8 @@ def main(argv: list[str] | None = None) -> None:
     elif not cfg.sft.enabled:
         (run_dir / "selected_adapter.txt").write_text("none\n")
         _evaluate(run_dir, cfg, "none", "base")
-    print(f"Done. Results in {run_dir} and results/results.csv")
+    mark_done(run_dir, "complete")
+    print(f"Done. Results in {run_dir} and the results ledger")
 
 
 if __name__ == "__main__":

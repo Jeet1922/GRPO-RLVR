@@ -4,7 +4,7 @@ This repo adapts the frozen **Qwen/Qwen2.5-0.5B-Instruct** with a **LoRA adapter
 
 > **Status.** The code and the CPU test suite are complete (99 tests pass, 7 need a GPU or the course CSVs and are skipped). **No GPU run has been made yet**, so the results table below is empty. Every number in it must come from `results/results.csv`.
 
-> **Action required before the final submission:** `starter/reward.py` was **rebuilt from the project specification** because the official file was not available when this repo was written. Replace it with the official `reward.py` from `mp2_fall26_student.zip` (the Colab runner does this automatically), then run `pytest`. The parser used everywhere is re-exported from that file, unchanged (`src/p2/parser.py`).
+> **Action required before the final submission:** `starter/reward.py` was **rebuilt from the project specification** because the official file was not available when this repo was written. Run `python3 scripts/install_starter_kit.py <starter zip>`: it installs the official `reward.py`, checks that it matches the names and parser behaviour this repo expects, and copies the CSVs. Then run `pytest`. The parser used everywhere is re-exported from that file, unchanged (`src/p2/parser.py`).
 
 ## Contents
 - [Quick start](#quick-start)
@@ -16,24 +16,46 @@ This repo adapts the frozen **Qwen/Qwen2.5-0.5B-Instruct** with a **LoRA adapter
 - [Repository layout](#repository-layout)
 - [Credits](#credits)
 
-## Quick start
+## Quick start (NYU HPC)
+
+The main target is **NYU HPC (Torch)**. Everything lives on `/scratch/$USER`, because the home quota is small.
+
+**1. One-time setup** (OOD → Clusters → Torch Shell Access, or `ssh`):
 
 ```bash
-git clone https://github.com/Jeet1922/GRPO-RLVR.git && cd GRPO-RLVR
-pip install -r requirements.txt            # pinned: transformers 4.52.4, trl 0.18.1, peft 0.15.2, accelerate 1.7.0, datasets 3.6.0
-cp /path/to/starter/{train,validation,test,sample_submission}.csv data/
-cp /path/to/starter/reward.py starter/reward.py     # the official file
-python -m pytest -q                         # CPU tests
-P2_LIVE_MODEL=1 python -m pytest -q tests/test_lora.py -k live   # LoRA counts vs the real model (downloads it)
-
-bash scripts/run_experiment.sh configs/base_model_eval.yaml   # E0: frozen model
-bash scripts/run_experiment.sh configs/smoke.yaml             # 5-step end-to-end check
-bash scripts/run_experiment.sh configs/baseline.yaml          # E1: supplied baseline
+cd /scratch/$USER
+git clone -b feat/grpo-rlvr-pipeline https://github.com/Jeet1922/GRPO-RLVR.git && cd GRPO-RLVR
+nano scripts/hpc/config.sh          # set P2_ACCOUNT; optionally P2_GRES (e.g. gpu:l40s:1) to pin a GPU type
+srun --cpus-per-task=4 --mem=16GB --time=02:00:00 --account=<account> --pty bash
+bash scripts/hpc/setup_env.sh       # Apptainer overlay + miniforge, pinned libs, model download, Jupyter kernel
+exit
+python3 scripts/install_starter_kit.py /path/to/mp2_fall26_student.zip   # CSVs -> data/, official reward.py -> starter/
 ```
 
-On **Colab**, open `notebooks/00_colab_runner.ipynb`. It installs the pins, mounts Drive, keeps run directories, checkpoints and the ledger on Drive, and runs every stage in a subprocess. On **NYU HPC**, run `sbatch scripts/slurm/run.sbatch configs/experiments/E3_len128.yaml`.
+`setup_env.sh` builds the NYU-recommended setup: an Apptainer image plus an ext3 overlay with miniforge inside, at `/scratch/$USER/p2_grpo/p2-overlay.ext3`. It installs `torch==2.7.1` (CUDA 12.8 wheels, which also run on B200) and the pinned `requirements.txt`, downloads Qwen2.5-0.5B-Instruct into `/scratch/$USER/p2_grpo/hf_cache` (later jobs then run offline), and registers the Jupyter kernel **"P2 GRPO (HPC env)"**. If you already use conda on the cluster, set `P2_ENV_MODE=conda` instead.
 
-Each run writes `runs/<timestamp>_<name>/` (resolved config + hash, env, logs, adapters, eval traces, figures) and appends one row per evaluated stage to `results/results.csv`. Set `P2_RUNS_ROOT` and `P2_LEDGER` to keep both elsewhere. To resume after a disconnect, run `bash scripts/run_experiment.sh --resume runs/<run_dir>`. Training continues from the last checkpoint (every `checkpoint.save_steps` steps), and stages that already finished are skipped.
+**2. Run.** Use either the notebook or batch jobs:
+
+- **Notebook:** start OOD → Interactive Apps → Jupyter Notebook with **1 GPU**, open `notebooks/00_hpc_runner.ipynb`, and choose the kernel "P2 GRPO (HPC env)". It runs the tests, E0, the smoke run (with a resume check) and E1 in the session, then monitors batch jobs and shows the results, plots, examples and final submission.
+- **SLURM batch jobs** (from a terminal in the repo):
+
+```bash
+scripts/hpc/submit.sh smoke                     # 5-step end-to-end check
+scripts/hpc/submit.sh E0                        # frozen model, 64 and 128 tokens
+scripts/hpc/submit.sh E1                        # supplied baseline
+scripts/hpc/submit.sh E3_len128 --set grpo.beta=0.04
+scripts/hpc/submit.sh suite                     # E0-E10; E6 waits for the train-only pass-rate job
+scripts/hpc/submit.sh configs/experiments/FINAL.yaml
+scripts/hpc/submit.sh submission <run_dir>      # final/ bundle + validated submission.csv
+scripts/hpc/status.sh                           # queue, run stages, last checkpoint, ledger
+scripts/hpc/in_env.sh python -m pytest -q       # anything inside the environment
+```
+
+Every job runs `scripts/hpc/job.sbatch`, which asks SLURM for `USR1` ten minutes before the time limit and **requeues itself**, up to `P2_MAX_REQUEUES` times. Experiments start with `--auto-resume`: they continue the latest unfinished run with the same name and config hash from its last checkpoint (every `checkpoint.save_steps` steps), and skip stages that already finished. Resubmitting a cancelled job resumes it the same way. Logs go to `/scratch/$USER/p2_grpo/slurm_logs/`.
+
+**Elsewhere.** Colab users can use `notebooks/02_colab_runner.ipynb`. On any single-GPU machine, run `pip install -r requirements.txt` and `bash scripts/run_experiment.sh <config> [--auto-resume]`.
+
+Each run writes `runs/<timestamp>_<name>/` (resolved config + hash, env, logs, adapters, eval traces, figures) under `P2_RUNS_ROOT`, and appends one row per evaluated stage to `results/results.csv`, with file locking for concurrent jobs.
 
 ## How the rules are enforced
 
@@ -98,7 +120,7 @@ PYTHONPATH=src:. python -m p2.predict --config final/config.yaml --adapter final
     --data data/test.csv --out-dir final/test_predictions --submission final/submission.csv --label FINAL-test
 ```
 
-`final/config.yaml` fixes the prompt template, `max_new_tokens`, the inference batch size and the repetition penalty. Batched left padding and fp16 vs bf16 can change a greedy output slightly, so rerun on the same GPU type. That type is recorded in `final/train_env.json` and `final/test_predictions/summary.json`.
+`final/config.yaml` fixes the prompt template, `max_new_tokens`, the inference batch size and the repetition penalty. Batched left padding, GPU type and fp16 vs bf16 can change a greedy output slightly, so pin `P2_GRES` to one GPU type for the final run and the submission. That type is recorded in `final/train_env.json` and `final/test_predictions/summary.json`.
 
 ## Results
 
@@ -127,9 +149,10 @@ configs/            base_model_eval, baseline (E1), smoke, experiments/E*.yaml, 
 src/p2/             config, data, prompts, parser, rewards, lora, model, train_sft, train_grpo,
                     predict (THE inference script), evaluate, analysis, tracking, pipeline, submission, utils
 starter/reward.py   starter parser / reward / prompt (replace with the official file)
-scripts/            run_experiment.sh, make_submission.sh, validate_submission.py,
-                    estimate_pass_rates.py, lora_budget.py, slurm/run.sbatch
-notebooks/          00_colab_runner.ipynb, 01_analysis.ipynb
+scripts/            run_experiment.sh, make_submission.sh, validate_submission.py, install_starter_kit.py,
+                    estimate_pass_rates.py, lora_budget.py
+scripts/hpc/        config.sh (edit), setup_env.sh, in_env.sh, job.sbatch, submit.sh, status.sh
+notebooks/          00_hpc_runner.ipynb (NYU HPC / OOD), 01_analysis.ipynb, 02_colab_runner.ipynb
 tests/              pytest suite (CPU)
 results/results.csv experiment ledger
 final/              final adapter, config, submission, exact command

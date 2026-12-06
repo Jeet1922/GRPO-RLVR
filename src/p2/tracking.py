@@ -60,6 +60,21 @@ def mark_done(run_dir: Path, stage: str) -> None:
     p.write_text(time.strftime("%Y-%m-%d %H:%M:%S") + "\n")
 
 
+def find_resumable(cfg: RunConfig, runs_root: Path | str) -> Path | None:
+    """Latest unfinished run with the same name AND config hash (used by SLURM requeue / --auto-resume)."""
+    runs_root = Path(runs_root)
+    if not runs_root.exists():
+        return None
+    for run_dir in sorted(runs_root.glob(f"*_{cfg.name}"), reverse=True):
+        hash_file = run_dir / "config_hash.txt"
+        if not hash_file.exists() or hash_file.read_text().strip() != cfg.hash():
+            continue
+        if stage_done(run_dir, "complete"):
+            return None  # the latest matching run already finished; start a fresh one
+        return run_dir
+    return None
+
+
 def append_ledger(run_dir: Path | str, stage: str, eval_dir: Path | str, adapter_params: int,
                   ledger: Path | str = DEFAULT_LEDGER) -> dict[str, Any]:
     """Append one evaluated stage (base / sft_only / grpo) of a run to the ledger."""
@@ -91,13 +106,36 @@ def append_ledger(run_dir: Path | str, stage: str, eval_dir: Path | str, adapter
         "peak_mem_gb": stats.get("peak_mem_gb", ""), "gpu": summary.get("gpu_name") or "cpu",
     }
     ledger.parent.mkdir(parents=True, exist_ok=True)
-    new = not ledger.exists() or ledger.stat().st_size == 0
     with open(ledger, "a", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=LEDGER_COLUMNS)
-        if new:
-            w.writeheader()
-        w.writerow(row)
+        _lock(f)  # several SLURM jobs may append at the same time
+        try:
+            new = f.tell() == 0 and ledger.stat().st_size == 0
+            w = csv.DictWriter(f, fieldnames=LEDGER_COLUMNS)
+            if new:
+                w.writeheader()
+            w.writerow(row)
+            f.flush()
+        finally:
+            _unlock(f)
     return row
+
+
+def _lock(f) -> None:
+    try:
+        import fcntl
+
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+    except ImportError:  # non-POSIX
+        pass
+
+
+def _unlock(f) -> None:
+    try:
+        import fcntl
+
+        fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+    except ImportError:
+        pass
 
 
 def read_ledger(ledger: Path | str = DEFAULT_LEDGER) -> list[dict]:

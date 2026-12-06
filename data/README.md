@@ -1,6 +1,6 @@
 # Data
 
-Copy the starter-kit CSVs here (they are git-ignored):
+Install with `python3 scripts/install_starter_kit.py <mp2_fall26_student.zip>` (or copy the CSVs here; they are git-ignored):
 
 ```
 data/train.csv              1,800 labeled rows: the ONLY training data
