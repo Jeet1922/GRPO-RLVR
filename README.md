@@ -16,6 +16,16 @@ This repo adapts the frozen **Qwen/Qwen2.5-0.5B-Instruct** with a **LoRA adapter
 - [Repository layout](#repository-layout)
 - [Credits](#credits)
 
+## Easiest: one notebook (Colab or NYU HPC)
+
+**`notebooks/P2_GRPO_full.ipynb`** is self-contained: upload it alone and run all cells. It works on Colab and in NYU HPC Open OnDemand Jupyter (a GPU session). It installs the pinned libraries and asks for, or finds, `mp2_fall26_student.zip`. It then evaluates the frozen model (E0), runs a 5-step smoke test with a resume check, and trains the supplied baseline (E1), three controlled variations and the final run. Finally it plots everything and writes `final_bundle/` (adapter, `p2_predict.py`, `reward.py`, `inference_config.json`, a validated `submission.csv`, and the exact command).
+
+- Storage: `MyDrive/p2_grpo` on Colab, `/scratch/$USER/p2_grpo` on HPC (override with `P2_WORK`). Re-running the notebook resumes training from the last checkpoint and reuses finished evaluations.
+- `p2_predict.py` is the exact inference script. The notebook uses it for every validation number and runs it as a separate process for the submission.
+- The notebook is generated from `tools/notebook/` (`python tools/notebook/build_nb.py`), and `tests/test_notebook.py` runs its CPU cells on synthetic data.
+
+The rest of this README describes the modular package (`src/p2`, configs, SLURM scripts), which offers the full E0–E10 experiment grid.
+
 ## Quick start (NYU HPC)
 
 The main target is **NYU HPC (Torch)**. Everything lives on `/scratch/$USER`, because the home quota is small.
@@ -152,7 +162,8 @@ starter/reward.py   starter parser / reward / prompt (replace with the official 
 scripts/            run_experiment.sh, make_submission.sh, validate_submission.py, install_starter_kit.py,
                     estimate_pass_rates.py, lora_budget.py
 scripts/hpc/        config.sh (edit), setup_env.sh, in_env.sh, job.sbatch, submit.sh, status.sh
-notebooks/          00_hpc_runner.ipynb (NYU HPC / OOD), 01_analysis.ipynb, 02_colab_runner.ipynb
+notebooks/          P2_GRPO_full.ipynb (standalone), 00_hpc_runner.ipynb, 01_analysis.ipynb, 02_colab_runner.ipynb
+tools/notebook/     sources + builder of the standalone notebook (incl. p2_predict.py)
 tests/              pytest suite (CPU)
 results/results.csv experiment ledger
 final/              final adapter, config, submission, exact command
